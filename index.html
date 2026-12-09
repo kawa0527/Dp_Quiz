@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>防災マスタークイズ</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts Inter & Noto Sans JP -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Canvas Confetti for winning/completing effect -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <style>
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 via-sky-50 to-amber-50 min-h-screen text-slate-800 flex flex-col justify-between">
+
+    <!-- Header -->
+    <header class="bg-white/80 backdrop-blur-md border-b border-sky-100 sticky top-0 z-50 shadow-sm">
+        <div class="max-w-3xl mx-auto px-4 py-4 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="bg-gradient-to-tr from-sky-500 to-blue-600 text-white p-2.5 rounded-xl shadow-md shadow-sky-200">
+                    <i class="fa-solid fa-shield-halved text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="font-black text-lg text-slate-900 tracking-tight">防災マスタークイズ</h1>
+                    <p class="text-xs text-slate-500">楽しみながら身につく実践防災知識</p>
+                </div>
+            </div>
+            <div id="header-progress" class="hidden text-sm font-bold text-sky-600 bg-sky-50 px-3 py-1 rounded-full border border-sky-200">
+                第 <span id="current-q-num">1</span> 問 / 全 <span id="total-q-num">11</span> 問
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-2xl w-full mx-auto px-4 py-8 flex-grow flex flex-col justify-center">
+
+        <!-- 1. Start Screen -->
+        <div id="start-screen" class="bg-white rounded-3xl shadow-xl shadow-slate-200/60 p-8 border border-slate-100 text-center animate-fade-in">
+            <div class="w-20 h-20 bg-sky-100 text-sky-600 rounded-3xl mx-auto flex items-center justify-center text-4xl mb-6 shadow-inner">
+                <i class="fa-solid fa-house-chimney-crack"></i>
+            </div>
+            <h2 class="text-2xl font-black text-slate-900 mb-3">いざという時に身を守る！</h2>
+            <p class="text-slate-600 text-sm leading-relaxed mb-8 max-w-md mx-auto">
+                地震、台風、火災、備蓄品など、日常生活や災害時に役立つ実践的な知識をクイズでチェック。あなたは何問正解できるかな？
+            </p>
+            
+            <div class="grid grid-cols-2 gap-3 mb-8 text-left max-w-md mx-auto">
+                <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-100 flex items-center space-x-3">
+                    <div class="text-amber-500 text-lg"><i class="fa-solid fa-earth-asia"></i></div>
+                    <div>
+                        <div class="text-xs text-slate-400 font-bold">出題範囲</div>
+                        <div class="text-sm font-bold text-slate-700">地震・台風・火災・他</div>
+                    </div>
+                </div>
+                <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-100 flex items-center space-x-3">
+                    <div class="text-sky-500 text-lg"><i class="fa-solid fa-list-check"></i></div>
+                    <div>
+                        <div class="text-xs text-slate-400 font-bold">問題数</div>
+                        <div id="start-total-q" class="text-sm font-bold text-slate-700">全 11 問</div>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="startQuiz()" class="w-full max-w-md bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white font-bold py-4 px-8 rounded-2xl shadow-lg shadow-sky-500/30 transition-all duration-200 transform hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center space-x-2 text-lg">
+                <span>クイズを始める</span>
+                <i class="fa-solid fa-arrow-right"></i>
+            </button>
+        </div>
+
+        <!-- 2. Quiz Screen -->
+        <div id="quiz-screen" class="hidden bg-white rounded-3xl shadow-xl shadow-slate-200/60 p-6 md:p-8 border border-slate-100 animate-fade-in">
+            <!-- Progress Bar -->
+            <div class="w-full bg-slate-100 h-2.5 rounded-full mb-6 overflow-hidden">
+                <div id="progress-bar" class="bg-sky-500 h-full rounded-full transition-all duration-300" style="width: 10%;"></div>
+            </div>
+
+            <!-- Category Badge & Question -->
+            <div class="mb-6">
+                <span id="question-category" class="inline-block bg-sky-100 text-sky-700 text-xs font-bold px-3 py-1 rounded-full mb-3">
+                    カテゴリ
+                </span>
+                <h3 id="question-text" class="text-lg md:text-xl font-bold text-slate-900 leading-snug">
+                    ここに問題文が入ります
+                </h3>
+            </div>
+
+            <!-- Options Container -->
+            <div id="options-container" class="space-y-3 mb-6">
+                <!-- Options injected by JS -->
+            </div>
+
+            <!-- Explanation Box (Hidden initially) -->
+            <div id="explanation-box" class="hidden bg-slate-50 border border-slate-200/80 rounded-2xl p-5 mb-6 animate-fade-in">
+                <div id="result-header" class="flex items-center space-x-2 font-bold text-lg mb-2">
+                    <!-- Correct / Incorrect Header injected by JS -->
+                </div>
+                <p id="explanation-text" class="text-slate-600 text-sm leading-relaxed">
+                    ここに解説文が入ります。
+                </p>
+            </div>
+
+            <!-- Next Button -->
+            <button id="next-btn" onclick="nextQuestion()" class="hidden w-full bg-gradient-to-r from-slate-800 to-slate-900 hover:from-slate-900 hover:to-black text-white font-bold py-3.5 px-6 rounded-2xl shadow-md transition-all duration-200 flex items-center justify-center space-x-2">
+                <span id="next-btn-text">次の問題へ</span>
+                <i class="fa-solid fa-arrow-right"></i>
+            </button>
+        </div>
+
+        <!-- 3. Result Screen -->
+        <div id="result-screen" class="hidden bg-white rounded-3xl shadow-xl shadow-slate-200/60 p-8 border border-slate-100 text-center animate-fade-in">
+            <div id="result-icon-container" class="w-20 h-20 bg-amber-100 text-amber-500 rounded-3xl mx-auto flex items-center justify-center text-4xl mb-6 shadow-inner">
+                <i class="fa-solid fa-award"></i>
+            </div>
+            
+            <h2 class="text-xl font-bold text-slate-500 mb-1">クイズ終了！お疲れ様でした</h2>
+            <div class="text-4xl md:text-5xl font-black text-slate-900 mb-4">
+                正解数 <span id="final-score" class="text-sky-600">0</span> / <span id="total-score">11</span>
+            </div>
+
+            <div id="rank-message" class="bg-sky-50 border border-sky-100 rounded-2xl p-4 mb-8 text-sky-900 font-medium text-sm leading-relaxed">
+                <!-- Rank message injected by JS -->
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                <button onclick="restartQuiz()" class="bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white font-bold py-3.5 px-8 rounded-2xl shadow-lg shadow-sky-500/30 transition-all duration-200 flex items-center justify-center space-x-2">
+                    <i class="fa-solid fa-rotate-right"></i>
+                    <span>もう一度挑戦する</span>
+                </button>
+                <button onclick="shareResult()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3.5 px-6 rounded-2xl transition-all duration-200 flex items-center justify-center space-x-2">
+                    <i class="fa-solid fa-share-nodes"></i>
+                    <span>結果をコピーする</span>
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="text-center py-6 text-xs text-slate-400">
+        <p>&copy; 防災マスタークイズ - 日頃の備えで命を守る</p>
+    </footer>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-6 left-1/2 transform -translate-x-1/2 bg-slate-900 text-white text-sm font-bold px-5 py-3 rounded-2xl shadow-xl opacity-0 transition-opacity duration-300 pointer-events-none z-50 flex items-center space-x-2">
+        <i class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toast-text">クリップボードにコピーしました！</span>
+    </div>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        "use strict";
+
+        // Quiz Data Bank (11 Questions)
+        const quizData = [
+            {
+                category: "地震対策",
+                question: "大きな地震が発生した直後、室内にいるときの身の安全確保として最も適切な行動はどれですか？",
+                options: [
+                    "すぐに玄関のドアを開けて外に飛び出す",
+                    "机の下などに隠れ、頭や身を守る（ドロップ、カバー、ホールドオン）",
+                    "慌てて火の元を確認しに台所へ走る",
+                    "タンスや食器棚を両手でしっかりと押さえる"
+                ],
+                answer: 1,
+                explanation: "地震直後は落下物や家具の倒壊から身を守ることが最優先です。「まず低く、頭を守り、動かない」が基本原則です。揺れている最中の移動や火の元の確認は非常に危険です。"
+            },
+            {
+                category: "非常持ち出し",
+                question: "避難所へ持って行く「非常持ち出し袋」の中身として、必ず入れておくべき必需品ではないものはどれですか？",
+                options: [
+                    "飲料水・非常食",
+                    "懐中電灯・予備電池",
+                    "大型の液晶テレビやゲーム機",
+                    "救急医療品・マスク"
+                ],
+                answer: 2,
+                explanation: "非常持ち出し袋は「最小限の命を守る・生活を維持する」ためのものです。重すぎると避難の妨げになるため、重い娯楽機器や不要なものは避け、水や食料、救急用品などを厳選して入れましょう。"
+            },
+            {
+                category: "台風・大雨",
+                question: "台風や大雨の際、地下室や地下街にいるときに注意すべき危険な兆候はどれですか？",
+                options: [
+                    "スマホの電波が普段より良くなる",
+                    "水道の水が出にくくなる",
+                    "階段から雨水が流れ込んできたり、下水の臭いがしたりする",
+                    "外の風の音が急に静かになる"
+                ],
+                answer: 2,
+                explanation: "地下空間は短時間での浸水リスクが非常に高い場所です。雨水の流入や下水管の逆流による異臭などが見られたら、水位が上がる前にただちに地上や上の階へ避難してください。"
+            },
+            {
+                category: "火災対策",
+                question: "てんぷら油火災（油から火が出たとき）の消火方法として、絶対に行ってはいけない危険な行動はどれですか？",
+                options: [
+                    "濡らした大きめのタオルやシーツで鍋全体を覆う",
+                    "市販の住宅用消火器を使う",
+                    "水を直接勢いよく鍋にかける",
+                    "ガスコンロの元栓を閉め、コンロのスイッチを切る"
+                ],
+                answer: 2,
+                explanation: "熱せられた油に水をかけると、水分が一気に沸騰して水蒸気爆発を起こし、燃え盛る油が飛び散って大火傷や火災拡大の大きな原因になります。絶対に水をかけてはいけません。"
+            },
+            {
+                category: "備蓄の基本",
+                question: "自宅避難やライフライン停止に備え、政府や自治体が各家庭に推奨している飲料水の備蓄日数は最低何日分ですか？",
+                options: [
+                    "1日分（500mlペットボトル1本程度）",
+                    "3日分（1人1日3リットル×3日＝約9リットル）",
+                    "2週間分（毎日20リットル）",
+                    "備蓄は特に必要なく、毎日コンビニで買えばよい"
+                ],
+                answer: 1,
+                explanation: "災害時はライフラインが停止するため、最低「3日分〜1週間分」の飲料水（1人1日3L目安）の備蓄が推奨されています。家族の人数分をしっかり確保しておきましょう。"
+            },
+            {
+                category: "避難行動",
+                question: "気象庁や自治体から「警戒レベル4：避難指示」が発令されたとき、住民がとるべき行動として正しいものはどれですか？",
+                options: [
+                    "危険な場所から全員速やかに避難する",
+                    "テレビのニュースを眺めながら家で様子を見る",
+                    "夜間であっても、いつでも安全に屋外を散歩してよい",
+                    "行政が迎えに来るまで自宅で待機し続ける"
+                ],
+                answer: 0,
+                explanation: "警戒レベル4「避難指示」は、危険な場所から全員が避難すべき非常に重要な段階です。レベル5を待たず、自治体からの指示に従って速やかに安全な場所へ避難してください。"
+            },
+            {
+                category: "津波対策",
+                question: "海沿いにいるときに強い地震を感じた、または「津波注意報・警報」が出たとき、最も適切な避難行動はどれですか？",
+                options: [
+                    "海岸の様子や波の高さを見に行く",
+                    "車に乗って海岸沿いの道路を通って遠くへ逃げる",
+                    "できるだけ高く、遠い安全な場所（高台や津波避難ビル）へ走って逃げる",
+                    "家に戻って貴重品をすべてトランクにまとめる"
+                ],
+                answer: 2,
+                explanation: "津波から身を守るための鉄則は「一刻も早く、より高いところへ（高台・津波避難タワー等）徒歩で逃げる」ことです。車は渋滞に巻き込まれる恐れがあるため原則徒歩が推奨されます。"
+            },
+            {
+                category: "家具転倒防止",
+                question: "室内の地震対策として、寝室や子ども部屋の家具の配置や固定で最も効果的な対策はどれですか？",
+                options: [
+                    "背の高い家具の近くで眠るようにベッドを配置する",
+                    "家具を一切固定せず、動かしやすいように床に置くだけにする",
+                    "L字金具や突っ張り棒等を用いて家具が倒れないようにしっかりと固定する",
+                    "ガラス窓のすぐ近くに重い本棚を置く"
+                ],
+                answer: 2,
+                explanation: "寝室や子ども部屋の家具が倒れると、就寝中で無防備な状態のときに下敷きになる大怪我のリスクがあります。L字金具やストッパーを使って確実に固定することが大切です。"
+            },
+            {
+                category: "安否確認",
+                question: "大規模災害時、家族や知人と連絡を取り合いたいときに役立つ、NTT等が提供する災害用伝言ダイヤルの番号は何番ですか？",
+                options: [
+                    "119番",
+                    "110番",
+                    "171番",
+                    "104番"
+                ],
+                answer: 2,
+                explanation: "災害時は通常の電話回線がパンクしやすくなります。「171（い･な･い）」にダイヤルすることで、被災地内の伝言を録音・再生し、安否を確認することができます。"
+            },
+            {
+                category: "非常食・ローリングストック",
+                question: "普段食べている食品を少し多めに買い置きし、賞味期限の古いものから消費し、食べた分を買い足していく備蓄方法を何と呼びますか？",
+                options: [
+                    "フードロスストック",
+                    "ローリングストック（循環備蓄）",
+                    "サスティナブルフード",
+                    "デパ地下リサイクル"
+                ],
+                answer: 1,
+                explanation: "「ローリングストック」は、日常の食料品を少し多めに買って、賞味期限を意識しながら古いものから消費・補充していく手法です。無理なく新鮮な備蓄をキープできます。"
+            },
+            {
+                category: "特別問題",
+                question: "Cさんはどれ？",
+                options: [
+                    { text: "Aの人物", image: "./avatar-a.png" },
+                    { text: "Bの人物", image: "./avatar-b.png" },
+                    { text: "Cの人物", image: "./avatar-c.png" }
+                ],
+                answer: 2,
+                explanation: "正解はC（オレンジ髪の笑顔ポートレート）です！"
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let isAnswered = false;
+
+        // DOM Elements
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const headerProgress = document.getElementById('header-progress');
+        const currentQNumEl = document.getElementById('current-q-num');
+        const totalQNumEl = document.getElementById('total-q-num');
+        const startTotalQEl = document.getElementById('start-total-q');
+        const progressBar = document.getElementById('progress-bar');
+        const questionCategory = document.getElementById('question-category');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const explanationBox = document.getElementById('explanation-box');
+        const resultHeader = document.getElementById('result-header');
+        const explanationText = document.getElementById('explanation-text');
+        const nextBtn = document.getElementById('next-btn');
+        const nextBtnText = document.getElementById('next-btn-text');
+        const finalScoreEl = document.getElementById('final-score');
+        const totalScoreEl = document.getElementById('total-score');
+        const rankMessage = document.getElementById('rank-message');
+        const resultIconContainer = document.getElementById('result-icon-container');
+        const toast = document.getElementById('toast');
+
+        totalQNumEl.textContent = quizData.length;
+        totalScoreEl.textContent = quizData.length;
+        startTotalQEl.textContent = `全 ${quizData.length} 問`;
+
+        function startQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            isAnswered = false;
+            startScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            headerProgress.classList.remove('hidden');
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            isAnswered = false;
+            explanationBox.classList.add('hidden');
+            nextBtn.classList.add('hidden');
+
+            const currentQ = quizData[currentQuestionIndex];
+            currentQNumEl.textContent = currentQuestionIndex + 1;
+            
+            // Progress percentage (修正: 最終問題で100%になるように +1)
+            const progressPct = ((currentQuestionIndex + 1) / quizData.length) * 100;
+            progressBar.style.width = `${progressPct}%`;
+
+            questionCategory.textContent = currentQ.category;
+            questionText.textContent = currentQ.question;
+
+            optionsContainer.innerHTML = '';
+            currentQ.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.className = "w-full text-left p-4 rounded-2xl border border-slate-200/80 bg-slate-50 hover:bg-sky-50/50 hover:border-sky-300 transition-all duration-150 font-medium text-slate-700 flex items-center justify-between group";
+                
+                // 画像付き選択肢とテキストのみの選択肢の両方に対応
+                const optionLabel = typeof option === 'string' ? option : option.text;
+                const optionImageHtml = (typeof option === 'object' && option.image)
+                    ? `<img src="${option.image}" alt="${optionLabel}" class="w-16 h-16 rounded-xl object-cover border border-slate-200 bg-white shrink-0">`
+                    : '';
+
+                button.innerHTML = `
+                    <div class="flex items-center space-x-3">
+                        <span class="w-8 h-8 rounded-xl bg-white border border-slate-200 text-slate-500 font-bold flex items-center justify-center group-hover:bg-sky-500 group-hover:text-white group-hover:border-sky-500 transition-colors shrink-0">
+                            ${String.fromCharCode(65 + index)}
+                        </span>
+                        ${optionImageHtml}
+                        <span class="text-sm md:text-base">${optionLabel}</span>
+                    </div>
+                `;
+                button.onclick = () => selectOption(index);
+                optionsContainer.appendChild(button);
+            });
+        }
+
+        function selectOption(selectedIndex) {
+            if (isAnswered) return;
+            isAnswered = true;
+
+            const currentQ = quizData[currentQuestionIndex];
+            const isCorrect = (selectedIndex === currentQ.answer);
+
+            if (isCorrect) {
+                score++;
+            }
+
+            // Highlight options
+            const optionButtons = optionsContainer.children;
+            for (let i = 0; i < optionButtons.length; i++) {
+                optionButtons[i].disabled = true;
+                if (i === currentQ.answer) {
+                    optionButtons[i].classList.remove('bg-slate-50', 'border-slate-200');
+                    optionButtons[i].classList.add('bg-emerald-50', 'border-emerald-500', 'text-emerald-900', 'shadow-sm');
+                    optionButtons[i].querySelector('span:first-child').classList.remove('bg-white', 'text-slate-500', 'border-slate-200');
+                    optionButtons[i].querySelector('span:first-child').classList.add('bg-emerald-500', 'text-white', 'border-emerald-500');
+                } else if (i === selectedIndex && !isCorrect) {
+                    optionButtons[i].classList.remove('bg-slate-50', 'border-slate-200');
+                    optionButtons[i].classList.add('bg-rose-50', 'border-rose-400', 'text-rose-900', 'shadow-sm');
+                    optionButtons[i].querySelector('span:first-child').classList.remove('bg-white', 'text-slate-500', 'border-slate-200');
+                    optionButtons[i].querySelector('span:first-child').classList.add('bg-rose-500', 'text-white', 'border-rose-500');
+                } else {
+                    optionButtons[i].style.opacity = '0.5';
+                }
+            }
+
+            // Show explanation box
+            if (isCorrect) {
+                resultHeader.innerHTML = `<span class="text-emerald-600 flex items-center space-x-2"><i class="fa-solid fa-circle-check text-xl"></i><span>正解！</span></span>`;
+            } else {
+                resultHeader.innerHTML = `<span class="text-rose-600 flex items-center space-x-2"><i class="fa-solid fa-circle-xmark text-xl"></i><span>不正解...</span></span>`;
+            }
+            explanationText.textContent = currentQ.explanation;
+            explanationBox.classList.remove('hidden');
+
+            // Setup next button text
+            if (currentQuestionIndex === quizData.length - 1) {
+                nextBtnText.textContent = "結果を見る";
+            } else {
+                nextBtnText.textContent = "次の問題へ";
+            }
+            nextBtn.classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < quizData.length) {
+                loadQuestion();
+            } else {
+                showResult();
+            }
+        }
+
+        function showResult() {
+            quizScreen.classList.add('hidden');
+            headerProgress.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            finalScoreEl.textContent = score;
+
+            // Trigger confetti if high score
+            if (score >= Math.ceil(quizData.length * 0.7)) {
+                confetti({
+                    particleCount: 100,
+                    spread: 70,
+                    origin: { y: 0.6 }
+                });
+            }
+
+            // Rank Message
+            let title = "";
+            let desc = "";
+            let iconClass = "fa-solid fa-award";
+            let iconBg = "bg-amber-100 text-amber-500";
+
+            if (score === quizData.length) {
+                title = "🎉【特級防災マスター】完璧です！";
+                desc = "素晴らしい知識です！いざという時もあなた自身や周りの大切な人の命をしっかりと守れる高い防災意識をお持ちです。";
+                iconClass = "fa-solid fa-crown";
+                iconBg = "bg-amber-100 text-amber-500";
+            } else if (score >= 8) {
+                title = "👏【上級防災サポーター】頼もしい知識！";
+                desc = "十分な防災知識が身についています。日頃からの備えやニュースへの関心の高さが伺えます。素晴らしい結果です！";
+                iconClass = "fa-solid fa-shield-halved";
+                iconBg = "bg-sky-100 text-sky-600";
+            } else if (score >= 4) {
+                title = "💡【一般防災サポーター】もう少しでマスター！";
+                desc = "基本的な知識はお持ちですが、いくつかの災害対応や備蓄のポイントで惜しい部分がありました。解説を見直してさらに知識を深めましょう！";
+                iconClass = "fa-solid fa-lightbulb";
+                iconBg = "bg-indigo-100 text-indigo-500";
+            } else {
+                title = "🌱【防災初心者さん】ここから学びを深めよう！";
+                desc = "災害に対する備えや避難行動について、大切な新しい発見があったはずです。何度でもクイズに挑戦して、もしもの時に備えましょう！";
+                iconClass = "fa-solid fa-seedling";
+                iconBg = "bg-emerald-100 text-emerald-600";
+            }
+
+            resultIconContainer.className = `w-20 h-20 ${iconBg} rounded-3xl mx-auto flex items-center justify-center text-4xl mb-6 shadow-inner`;
+            resultIconContainer.innerHTML = `<i class="${iconClass}"></i>`;
+            
+            // 修正: const を付与
+            const rankManagerHtml = `<div class="font-bold text-slate-800 text-base mb-1">${title}</div><div>${desc}</div>`;
+            rankMessage.innerHTML = rankManagerHtml;
+        }
+
+        function restartQuiz() {
+            resultScreen.classList.add('hidden');
+            startScreen.classList.remove('hidden');
+        }
+
+        // 修正: navigator.clipboard.writeText を使用（非対応環境向けフォールバック付き）
+        async function shareResult() {
+            const shareText = `【防災マスタークイズ結果】\n全${quizData.length}問中 ${score}問正解しました！\n日頃の防災知識を楽しくチェックできました。あなたも挑戦してみよう！\n#防災 #防災クイズ`;
+            
+            if (navigator.clipboard && window.isSecureContext) {
+                try {
+                    await navigator.clipboard.writeText(shareText);
+                    showToast("結果をクリップボードにコピーしました！");
+                    return;
+                } catch (err) {
+                    // フォールバックへ
+                }
+            }
+
+            const dummy = document.createElement('textarea');
+            document.body.appendChild(dummy);
+            dummy.value = shareText;
+            dummy.select();
+            document.execCommand('copy');
+            document.body.removeChild(dummy);
+            showToast("結果をクリップボードにコピーしました！");
+        }
+
+        function showToast(message) {
+            document.getElementById('toast-text').textContent = message;
+            toast.classList.remove('opacity-0');
+            setTimeout(() => {
+                toast.classList.add('opacity-0');
+            }, 2500);
+        }
+    </script>
+</body>
+</html>
